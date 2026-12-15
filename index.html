@@ -7170,7 +7170,7 @@ function sessInput(t) {
 /* ============================================================
    All-State Mock Audition — app
    ============================================================ */
-const APP_VERSION = '2.0.0';
+const APP_VERSION = '2.0.1';
 const LS = { draft: 'asm.draft.v1', hist: 'asm.history.v1', theme: 'asm.theme', prefs: 'asm.prefs.v1', exported: 'asm.lastExport' };
 
 /* ---------- utils ---------- */
@@ -7196,7 +7196,7 @@ function toast(msg) {
 /* ---------- state ---------- */
 const S = { view: 'home', pick: { level: null, inst: null, round: null, variant: null }, mock: null, who: 'teacher', readOnly: false, histKey: null, histFilter: null, sheetTab: 'judge' };
 let FORM = null;
-function setMock(m) { if (!m.sight) m.sight = {}; S.mock = m; FORM = formFor(m); }
+function setMock(m) { flushDraft(); if (!m.sight) m.sight = {}; S.mock = m; FORM = formFor(m); }
 function sc(who = S.who) { return S.mock.scores[who]; }
 
 /* ---------- scoring ---------- */
@@ -7325,11 +7325,26 @@ function touch() {
   if (S.readOnly || !S.mock) return;
   S.mock.updated = Date.now();
   clearTimeout(draftTimer);
-  draftTimer = setTimeout(() => {
-    store.set(LS.draft, S.mock);
-    if (S.mock.saved) saveToHistory(S.mock, true);
-    sessSync();
-  }, 250);
+  draftTimer = setTimeout(flushDraft, 250);
+}
+/* write a waiting change now: the timer fired, the page is closing, or another student is about to be opened */
+function flushDraft() {
+  if (!draftTimer) return;
+  clearTimeout(draftTimer); draftTimer = null;
+  if (S.readOnly || !S.mock) return;
+  const ok = store.set(LS.draft, S.mock);
+  if (S.mock.saved) saveToHistory(S.mock, true);
+  else if (!ok) storeWarn();
+  sessSync();
+}
+window.addEventListener('pagehide', flushDraft);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushDraft(); });
+/* the browser refused to save (storage full or turned off): say so, at most once a minute, instead of losing scores quietly */
+function storeWarn() {
+  if (Date.now() - (storeWarn.at || 0) < 60000) return;
+  storeWarn.at = Date.now();
+  toast('⚠ Scores are NOT being saved: this browser’s storage is full or turned off. Print or share this sheet before closing it.');
+  clearTimeout(toast._t); toast._t = setTimeout(() => $('#toast').classList.remove('show'), 12000);
 }
 function getHistory() { return store.get(LS.hist, []); }
 function summarize(m) {
@@ -7348,6 +7363,7 @@ function saveToHistory(m, quiet) {
   if (i >= 0) h[i] = entry; else h.push(entry);
   const ok = store.set(LS.hist, h);
   store.set(LS.draft, m);
+  if (!ok && quiet) storeWarn();
   if (!quiet) toast(ok ? 'Saved to this device’s history' : 'Could not save — browser storage is unavailable');
   return ok;
 }

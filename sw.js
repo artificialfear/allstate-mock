@@ -2,7 +2,7 @@
    build.py writes this file to /sw.js with VERSION = a hash of the built index.html, so every push makes
    browsers fetch the new app. Pages: network first (newest app when online), cache when offline.
    Fonts, the recorded instructions and icons: cache first. Share links (#view=...) work offline too. */
-const VERSION = '70bccaa78c70';
+const VERSION = 'e61c1b259e48';
 const CACHE = 'asm-' + VERSION;
 const CORE = ['./', './index.html', './manifest.webmanifest',
   './assets/oswald-latin-600-normal.woff2', './vendor/first-sight/music.woff2', './assets/sight-reading-instructions.mp3',

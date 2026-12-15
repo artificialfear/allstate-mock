@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.1 — 2026-12-15
+- A score tapped right before closing the page or switching students is always saved.
+- If the browser can't save (storage full or turned off), the app says so clearly instead of losing scores quietly.
+
 ## 2.0.0 — 2026-11-11
 - **Record the student.**
   - Every section of the judge sheet has a ● Record button.
